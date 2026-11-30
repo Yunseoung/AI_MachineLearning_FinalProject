@@ -1,0 +1,18 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Downloaded videos (large, copyrighted) - re-download with p1_create_raw_keypoints.py
+data/raw_videos/
+
+# Generated files - re-create with p1_2_post_processing.py
+data/processed/
+
+# Assignment 2 outputs
+data/output/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
