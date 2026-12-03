@@ -1,5 +1,16 @@
 # Assignment 3 – 3D Motion Data Post-Processing
 
+pip list
+torch == 2.8.0
+torchvision == 0.23.0
+mediapipe == 0.10.21
+opencv-python == 4.11.0.86
+pandas == 2.3.3
+pytubefix == 11.3.0
+viser == 1.1.1
+
+python version - 3.9.25
+
 인공지능과 머신러닝 01분반 · Assignment 3
 
 YouTube 런지(Lunge) 영상 1개에서 MediaPipe BlazePose로 3D 모션을 추출하고, 데이터의 문제점을 찾은 뒤
