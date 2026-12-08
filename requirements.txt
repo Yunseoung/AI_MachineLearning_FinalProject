@@ -1,0 +1,27 @@
+# Python 3.10
+# pip install -r requirements.txt
+# (ffmpeg is also needed for video I/O: conda install -c conda-forge ffmpeg)
+
+numpy<2                  # mediapipe 0.10.21 / tensorflow 2.15 are incompatible with numpy 2.x
+scipy
+pandas
+pillow
+matplotlib
+pyyaml
+networkx
+
+mediapipe==0.10.21
+tensorflow==2.15.0
+protobuf==4.25.3
+opencv-python==4.11.0.86
+pytubefix==11.3.0        # 10.2.1 is blocked by YouTube BotDetection
+tqdm==4.67.1
+imageio
+imageio-ffmpeg
+
+torch==2.5.1
+
+rich
+websockets
+yourdfpy
+viser

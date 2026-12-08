@@ -2,13 +2,20 @@
 __pycache__/
 *.pyc
 
-# Downloaded videos (large, copyrighted) - re-download with p1_create_raw_keypoints.py
+# Videos must NOT be uploaded (course rule: keypoints only)
+# - training videos downloaded from YouTube, self-filmed test videos, demo videos
 data/raw_videos/
+data/test_videos/
+data/demo/
+*.mp4
+*.mov
+*.avi
+*.mkv
 
 # Generated files - re-create with p1_2_post_processing.py
 data/processed/
 
-# Assignment 2 outputs
+# Prediction outputs (CSV / rendered frames)
 data/output/
 
 # Editor / OS
