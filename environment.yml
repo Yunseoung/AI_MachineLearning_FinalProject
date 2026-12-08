@@ -1,24 +1,24 @@
-name: ai_ml_final
+name: motion
 channels:
   - conda-forge
   - defaults
 dependencies:
   - python=3.10
   - pip
-  - numpy
-  - scipy
-  - pandas
-  - pillow
-  - matplotlib
   - ffmpeg
-  - pyyaml
-  - networkx
 
   - pip:
+      - numpy<2                    # mediapipe 0.10.21 / tensorflow 2.15 are incompatible with numpy 2.x
+      - scipy
+      - pandas
+      - pillow
+      - matplotlib
+      - pyyaml
+      - networkx
       - mediapipe==0.10.21
       - tensorflow==2.15.0
       - opencv-python==4.11.0.86
-      - pytubefix==10.2.1
+      - pytubefix==11.3.0          # 10.2.1 is blocked by YouTube BotDetection
       - tqdm==4.67.1
       - protobuf==4.25.3
       - imageio
@@ -27,4 +27,3 @@ dependencies:
       - websockets
       - yourdfpy
       - viser
-
