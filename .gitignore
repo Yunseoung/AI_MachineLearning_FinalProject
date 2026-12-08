@@ -5,12 +5,8 @@ __pycache__/
 # Videos must NOT be uploaded (course rule: keypoints only)
 # - training videos downloaded from YouTube, self-filmed test videos, demo videos
 data/raw_videos/
-data/videos/
 data/test_videos/
 data/demo/
-
-# YouTube keypoints: dev-only (used to test the code before self-filmed data was ready)
-data/youtube/
 *.mp4
 *.mov
 *.avi

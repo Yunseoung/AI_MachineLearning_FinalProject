@@ -1,34 +1,50 @@
-# Self-filmed videos (Project Plan v2). One row = one video. Videos are NOT uploaded to GitHub.
-# Put the video files in data/videos/<label>/<name>.mp4 (rows whose file does not exist yet are skipped).
-#
-# split   : train -> data/raw_keypoints/<label>/   (Days 1-3, my room; train/val split by session in p2)
-#           test  -> data/test_keypoints/<label>/  (Day 4, living room, different clothes; never used for train/val)
-#           extra -> data/extra_keypoints/<label>/ (optional out-of-scope motion, failure analysis only)
-# session : day1..day4 (one recording session = one day; a session is never split across train/test)
-# distance: 1m / 2m from the camera
-# start_sec / end_sec: optional trim to the repeated-exercise part (empty = whole video)
-split,label,name,session,distance,source,start_sec,end_sec,note
-train,squat,squat_d1_1m,day1,1m,data/videos/squat/squat_d1_1m.mp4,,,
-train,squat,squat_d1_2m,day1,2m,data/videos/squat/squat_d1_2m.mp4,,,
-train,squat,squat_d2_1m,day2,1m,data/videos/squat/squat_d2_1m.mp4,,,
-train,squat,squat_d2_2m,day2,2m,data/videos/squat/squat_d2_2m.mp4,,,
-train,squat,squat_d3_1m,day3,1m,data/videos/squat/squat_d3_1m.mp4,,,
-train,squat,squat_d3_2m,day3,2m,data/videos/squat/squat_d3_2m.mp4,,,
-test,squat,squat_d4_1m,day4,1m,data/videos/squat/squat_d4_1m.mp4,,,
-test,squat,squat_d4_2m,day4,2m,data/videos/squat/squat_d4_2m.mp4,,,
-train,lunge,lunge_d1_1m,day1,1m,data/videos/lunge/lunge_d1_1m.mp4,,,
-train,lunge,lunge_d1_2m,day1,2m,data/videos/lunge/lunge_d1_2m.mp4,,,
-train,lunge,lunge_d2_1m,day2,1m,data/videos/lunge/lunge_d2_1m.mp4,,,
-train,lunge,lunge_d2_2m,day2,2m,data/videos/lunge/lunge_d2_2m.mp4,,,
-train,lunge,lunge_d3_1m,day3,1m,data/videos/lunge/lunge_d3_1m.mp4,,,
-train,lunge,lunge_d3_2m,day3,2m,data/videos/lunge/lunge_d3_2m.mp4,,,
-test,lunge,lunge_d4_1m,day4,1m,data/videos/lunge/lunge_d4_1m.mp4,,,
-test,lunge,lunge_d4_2m,day4,2m,data/videos/lunge/lunge_d4_2m.mp4,,,
-train,jumping_jack,jumping_jack_d1_1m,day1,1m,data/videos/jumping_jack/jumping_jack_d1_1m.mp4,,,
-train,jumping_jack,jumping_jack_d1_2m,day1,2m,data/videos/jumping_jack/jumping_jack_d1_2m.mp4,,,
-train,jumping_jack,jumping_jack_d2_1m,day2,1m,data/videos/jumping_jack/jumping_jack_d2_1m.mp4,,,
-train,jumping_jack,jumping_jack_d2_2m,day2,2m,data/videos/jumping_jack/jumping_jack_d2_2m.mp4,,,
-train,jumping_jack,jumping_jack_d3_1m,day3,1m,data/videos/jumping_jack/jumping_jack_d3_1m.mp4,,,
-train,jumping_jack,jumping_jack_d3_2m,day3,2m,data/videos/jumping_jack/jumping_jack_d3_2m.mp4,,,
-test,jumping_jack,jumping_jack_d4_1m,day4,1m,data/videos/jumping_jack/jumping_jack_d4_1m.mp4,,,
-test,jumping_jack,jumping_jack_d4_2m,day4,2m,data/videos/jumping_jack/jumping_jack_d4_2m.mp4,,,
+# Video sources for the final project (one row = one video).
+# split : train    -> data/raw_keypoints/<label>/   (YouTube, exactly 5 per class; train/val split by video in p2)
+#         test     -> data/test_keypoints/<label>/  (self-filmed: different person & place; never used for train/val)
+#         extra    -> data/extra_keypoints/<label>/ (out-of-scope motions, failure analysis only)
+#         spare    -> valid video, not used (kept to reach exactly 5 per class; can be added in a data experiment)
+#         excluded -> rejected (kept here to document why)
+# source: YouTube URL, or a local video path relative to final_project/ (e.g. data/test_videos/squat_front.mp4)
+# start_sec / end_sec: trim to the repeated-exercise part with the whole body visible; empty = whole video
+split,label,name,source,start_sec,end_sec,note
+train,squat,squat_01,https://www.youtube.com/watch?v=0EpP3pYUYTk,,,Onnit Academy - Bodyweight Squat | man / front-diagonal / indoor
+excluded,squat,squat_02,https://www.youtube.com/watch?v=p5nE_Yahbto,,,Girls Gone Strong - Bodyweight Squat | EXCLUDED: two people + mostly talking/close-up
+train,squat,squat_03,https://www.youtube.com/watch?v=LtQb7U5vcqE,,,Allison Wojtowecz - Bodyweight Squat | woman / side / outdoor / 60fps
+spare,squat,squat_04,https://www.youtube.com/watch?v=l83R5PblSMA,0,8,PureGym - bodyweight squat | woman / side | after 8s close-up cuts the body
+spare,squat,squat_05,https://www.youtube.com/watch?v=-lOJ90VqV7w,,,ArtisStrength - Air Squat | man / diagonal
+train,squat,squat_06,https://www.youtube.com/watch?v=a_fb6Kz7FQg,0,30,CrossFit - Air Squat | man / diagonal / dark gym | end logo removed
+spare,squat,squat_07,https://www.youtube.com/watch?v=X3hMMgi019k,,,776BC - Air Squat | woman / front / white background
+train,squat,squat_08,https://www.youtube.com/watch?v=orlrAn_1iFU,,,Beth Ansley - Air Squat Screen | woman / front + side + back views
+excluded,squat,squat_09,https://www.youtube.com/watch?v=xqvCmoLULNY,,,XHIT Daily - Squat | EXCLUDED: mostly standing/talking + close-ups
+train,squat,squat_10,https://www.youtube.com/watch?v=-sZF7jLTbcg,,,Brit Calaluca - Squat | woman / front / home gym
+excluded,squat,squat_11,https://www.youtube.com/watch?v=NGttLyYktTw,,,wearecult - Air Squat Tutorial | EXCLUDED: frequent close-ups + text overlays
+train,lunge,lunge_01,https://www.youtube.com/shorts/6cNjsSHbJ8c,,,Assignment 3 lunge short | woman / side-diagonal / gym / vertical video / static split squat
+train,lunge,lunge_02,https://www.youtube.com/watch?v=MxfTNXSFiYI,3.5,12.5,MedStar Health - Forward Lunges | woman / diagonal / clinic | title/logo removed
+train,lunge,lunge_03,https://www.youtube.com/watch?v=AC_ZfZcVu9Q,12,31,Children's Hospital - Forward Lunges | man / front / gym | title removed
+spare,lunge,lunge_04,https://www.youtube.com/watch?v=GA-GIqoOWek,9,18,BSR Physical Therapy - Forward Lunge | man / side | logo + talking removed
+train,lunge,lunge_05,https://www.youtube.com/watch?v=g8-Ge9S0aUw,0,9.5,PureGym - Forward Lunge | woman / side / studio | after 9.5s close-up
+excluded,lunge,lunge_06,https://www.youtube.com/watch?v=Ry-wqegeKlE,,,Dr. Carl Baird - Reverse Lunge | EXCLUDED: mostly talking/walking between reps
+excluded,lunge,lunge_07,https://www.youtube.com/watch?v=5frs7_F2SrU,,,Melita ReGen Lab - Reverse Lunge | EXCLUDED: two people in frame
+spare,lunge,lunge_08,https://www.youtube.com/watch?v=xrPteyQLGAo,0,7.5,PureGym - Reverse Lunge | woman / side | same person as lunge_05
+excluded,lunge,lunge_09,https://www.youtube.com/watch?v=YnYA-ughpNQ,,,Health - Alternating Lunges | EXCLUDED: mostly talking + close-ups
+train,lunge,lunge_10,https://www.youtube.com/watch?v=tTej-ax9XiA,4,27,FitnessBlender - Lunge Alternating | man / side / white background | logo removed
+excluded,lunge,lunge_11,https://www.youtube.com/watch?v=lXkYje_FdBk,,,The Active Life - Alternating Lunges | EXCLUDED: two people in frame
+excluded,jumping_jack,jumping_jack_01,https://www.youtube.com/watch?v=XR0xeuK5zBU,,,P4P Workouts - Jumping Jacks | EXCLUDED: 3D animated character (not a real person)
+train,jumping_jack,jumping_jack_02,https://www.youtube.com/watch?v=nGaXj3kkmrU,25,50,Babylon - Jumping Jacks | man / front / home | intro animation removed
+train,jumping_jack,jumping_jack_03,https://www.youtube.com/watch?v=CWpmIW6l-YA,4,21,wearecult - Jumping Jack | man / front / dark studio | title + close-up removed
+spare,jumping_jack,jumping_jack_04,https://www.youtube.com/watch?v=uLVt6u15L98,,,NASM - Jumping Jack | man / front / white background | zoom-in mid video
+excluded,jumping_jack,jumping_jack_05,https://www.youtube.com/watch?v=iSSAk4XCsRA,,,XHIT Daily - Jumping Jacks | EXCLUDED: mostly standing/talking + close-ups
+spare,jumping_jack,jumping_jack_06,https://www.youtube.com/watch?v=FJDZrSZQLiY,4,9.5,WinnerWay Coaching - Jumping jack | man / front / outdoor | only 5.5 s usable (split screen after)
+train,jumping_jack,jumping_jack_07,https://www.youtube.com/watch?v=roHYKy3YKJI,1.5,14,Club Zero Fitness - Front Jumping Jacks | man / diagonal / white background / 480p | fade in/out removed
+train,jumping_jack,jumping_jack_08,https://www.youtube.com/watch?v=DQQ026GKW0A,,,TheFlexercise - Jumping Jacks | woman / front / studio / vertical video
+excluded,jumping_jack,jumping_jack_09,https://www.youtube.com/watch?v=EWAZlmjGlU8,,,Workout With Madison - Jumping Jacks | EXCLUDED: cartoon animation (not a real person)
+train,jumping_jack,jumping_jack_10,https://www.youtube.com/watch?v=l4n-PvP1-Js,,,FitMind - Jumping Jacks | man / front-diagonal / studio
+extra,side_lunge,side_lunge_01,https://www.youtube.com/watch?v=1D_tsUSW3ZY,4,12.5,MedStar Health - Side Lunges | excluded label (failure analysis only)
+# --- self-filmed test videos (different person & place from YouTube) ---
+# Uncomment after filming; put the files in data/test_videos/
+# test,squat,test_squat_front,data/test_videos/squat_front.mp4,,,self-filmed / home / front
+# test,squat,test_squat_side,data/test_videos/squat_side.mp4,,,self-filmed / home / side
+# test,lunge,test_lunge_front,data/test_videos/lunge_front.mp4,,,self-filmed / home / front
+# test,lunge,test_lunge_side,data/test_videos/lunge_side.mp4,,,self-filmed / home / side
+# test,jumping_jack,test_jumping_jack_front,data/test_videos/jumping_jack_front.mp4,,,self-filmed / home / front
+# test,jumping_jack,test_jumping_jack_side,data/test_videos/jumping_jack_side.mp4,,,self-filmed / home / side

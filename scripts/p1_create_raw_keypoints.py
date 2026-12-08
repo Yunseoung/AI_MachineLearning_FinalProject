@@ -1,9 +1,9 @@
 """
 Step 1 – Data acquisition (Final Project)
 
-Reads every row of data/sources.csv, gets the video (a local self-filmed file in
-data/videos/, or a YouTube URL), runs MediaPipe BlazePose and saves 3D world keypoints.
-Rows whose video file does not exist yet (not filmed yet) are skipped.
+Reads every row of data/sources.csv, gets the video (YouTube download for training,
+or a local self-filmed file in data/test_videos/ for testing), runs MediaPipe BlazePose
+and saves 3D world keypoints. Rows whose local video does not exist yet are skipped.
 
   split=train -> data/raw_keypoints/<label>/<name>.npz   (train / val)
   split=test  -> data/test_keypoints/<label>/<name>.npz  (self-filmed test videos)
@@ -18,10 +18,7 @@ Usage (run inside final_project/)
   python scripts/p1_create_raw_keypoints.py                  # process rows not done yet
   python scripts/p1_create_raw_keypoints.py --download-only  # only download videos
   python scripts/p1_create_raw_keypoints.py --overwrite      # re-extract everything
-  python scripts/p1_create_raw_keypoints.py --only squat_d1_1m lunge_d1_1m
-
-  # dev-only YouTube data (used only to test the code, not in the report/final model)
-  python scripts/p1_create_raw_keypoints.py --sources data/sources_youtube.csv --out-root data/youtube
+  python scripts/p1_create_raw_keypoints.py --only test_squat_front test_lunge_front
 """
 
 import os
@@ -133,7 +130,7 @@ def main():
     SUMMARY_CSV = os.path.join(out_root, "keypoints_summary.csv")
 
     sources = load_sources(os.path.join(ROOT, args.sources))
-    sources = sources[sources["split"] != "excluded"]           # documented, but not used
+    sources = sources[sources["split"].isin(OUT_DIRS)]          # spare / excluded: documented, not used
     if args.only:
         sources = sources[sources["name"].isin(args.only)]
 
