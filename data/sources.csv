@@ -40,11 +40,8 @@ train,jumping_jack,jumping_jack_08,https://www.youtube.com/watch?v=DQQ026GKW0A,,
 excluded,jumping_jack,jumping_jack_09,https://www.youtube.com/watch?v=EWAZlmjGlU8,,,Workout With Madison - Jumping Jacks | EXCLUDED: cartoon animation (not a real person)
 train,jumping_jack,jumping_jack_10,https://www.youtube.com/watch?v=l4n-PvP1-Js,,,FitMind - Jumping Jacks | man / front-diagonal / studio
 extra,side_lunge,side_lunge_01,https://www.youtube.com/watch?v=1D_tsUSW3ZY,4,12.5,MedStar Health - Side Lunges | excluded label (failure analysis only)
-# --- self-filmed test videos (different person & place from YouTube) ---
-# Uncomment after filming; put the files in data/test_videos/
-# test,squat,test_squat_front,data/test_videos/squat_front.mp4,,,self-filmed / home / front
-# test,squat,test_squat_side,data/test_videos/squat_side.mp4,,,self-filmed / home / side
-# test,lunge,test_lunge_front,data/test_videos/lunge_front.mp4,,,self-filmed / home / front
-# test,lunge,test_lunge_side,data/test_videos/lunge_side.mp4,,,self-filmed / home / side
-# test,jumping_jack,test_jumping_jack_front,data/test_videos/jumping_jack_front.mp4,,,self-filmed / home / front
-# test,jumping_jack,test_jumping_jack_side,data/test_videos/jumping_jack_side.mp4,,,self-filmed / home / side
+# --- self-filmed test videos: 1 per class, front view, ~30 s (different person & place from YouTube) ---
+# Put the files in data/test_videos/ (rows are skipped until the file exists)
+test,squat,test_squat_front,data/test_videos/squat_front.mp4,,,self-filmed / home / front
+test,lunge,test_lunge_front,data/test_videos/lunge_front.mp4,,,self-filmed / home / front
+test,jumping_jack,test_jumping_jack_front,data/test_videos/jumping_jack_front.mp4,,,self-filmed / home / front
