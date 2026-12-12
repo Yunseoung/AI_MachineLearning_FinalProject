@@ -33,15 +33,19 @@ RESULT_DIR = ROOT / "results"
 FIG_DIR = RESULT_DIR / "figures"
 
 
-def load_test_windows(labels):
+def load_test_windows(labels, resample=False):
     """Return list of (video_name, true_label_id, windows (N,30,99), start_times (N,))."""
     videos = []
     for class_dir in sorted(p for p in TEST_DIR.iterdir() if p.is_dir()):
         for path in sorted(class_dir.glob("*.npz")):
-            fps = float(np.load(path, allow_pickle=True)["fps"])
-            motion = p2.load_raw_keypoints(path)
-            seqs = p2.create_sequences(motion)
-            starts = np.arange(len(seqs)) * p2.STRIDE / fps
+            segments, fps = p2.load_motion_segments(path, resample)
+            seqs, starts, offset = [], [], 0
+            for motion in segments:     # test videos: 100% detected -> one segment
+                s = p2.create_sequences(motion)
+                seqs.extend(s)
+                starts.extend(offset + np.arange(len(s)) * p2.STRIDE / fps)
+                offset += len(motion) / fps
+            starts = np.asarray(starts)
             videos.append((path.stem, labels[class_dir.name],
                            np.asarray(seqs, dtype=np.float32), starts))
     return videos
@@ -80,7 +84,10 @@ def main():
     with open(LABEL_PATH, encoding="utf-8") as f:
         labels = json.load(f)
     names = [k for k, _ in sorted(labels.items(), key=lambda kv: kv[1])]
-    videos = load_test_windows(labels)
+    prep_path = LABEL_PATH.parent / "preprocess.json"
+    prep = json.load(open(prep_path)) if prep_path.exists() else {}
+    print("Preprocessing (from p2):", prep)
+    videos = load_test_windows(labels, resample=prep.get("resample", False))
     n_cls = len(labels)
     input_size = videos[0][2].shape[1] * videos[0][2].shape[2]
 

@@ -45,6 +45,43 @@ def load_raw_keypoints(npz_path):
 
     return np.array(pts_seq)   # (T,33,3)
 
+TARGET_FPS = 30.0
+MAX_GAP_SEC = 0.5
+
+
+def load_motion_segments(npz_path, resample=False):
+    """
+    Returns (segments, fps_out). Each segment is (T, 33, 3).
+    resample=False : baseline behaviour, detected frames simply concatenated.
+    resample=True  : put detected frames on their real time axis (frame / fps),
+                     linearly interpolate onto a TARGET_FPS grid, and split where
+                     the pose was lost for more than MAX_GAP_SEC (no windows across it).
+    """
+    z = np.load(npz_path, allow_pickle=True)
+    fps = float(z["fps"])
+    if not resample:
+        return [load_raw_keypoints(npz_path)], fps
+
+    data = z["data"]
+    frames = np.unique(data[:, 0]).astype(int)
+    pts = np.zeros((frames.max() + 1, 33, 3))
+    pts[data[:, 0].astype(int), data[:, 1].astype(int)] = data[:, 2:5]
+    pts = pts[frames]
+    t = frames / fps
+
+    breaks = np.where(np.diff(t) > MAX_GAP_SEC)[0] + 1
+    segments = []
+    for idx in np.split(np.arange(len(t)), breaks):
+        if len(idx) < 2:
+            continue
+        ts = t[idx]
+        grid = np.arange(ts[0], ts[-1] + 1e-9, 1.0 / TARGET_FPS)
+        flat = pts[idx].reshape(len(idx), -1)
+        out = np.stack([np.interp(grid, ts, flat[:, k]) for k in range(flat.shape[1])], axis=1)
+        segments.append(out.reshape(len(grid), 33, 3))
+    return segments, TARGET_FPS
+
+
 def create_sequences(motion):
     """
     motion: (T, 33, 3)
@@ -84,7 +121,7 @@ def split_video_paths(paths, rng):
     return paths[n_val:], paths[:n_val]
 
 
-def build_dataset(mirror=False):
+def build_dataset(mirror=False, resample=False):
     rng = np.random.default_rng(SEED)
 
     class_dirs = sorted(
@@ -118,8 +155,10 @@ def build_dataset(mirror=False):
             ("val", val_paths),
         ]:
             for path in selected_paths:
-                motion = load_raw_keypoints(path)
-                sequences = create_sequences(motion)
+                segments, _ = load_motion_segments(path, resample)
+                sequences = []
+                for motion in segments:
+                    sequences.extend(create_sequences(motion))
 
                 if not sequences:
                     print(f"  Skipped (too short): {path.name}")
@@ -146,6 +185,8 @@ def build_dataset(mirror=False):
         X_train = np.concatenate([X_train, mirror_sequences(X_train)])
         y_train = np.concatenate([y_train, y_train])
         print("\nMirror augmentation: train windows doubled")
+    print("Train windows per class:", np.bincount(y_train),
+          "| Val:", np.bincount(y_val))
 
     np.save(OUTPUT_DIR / "X_train.npy", X_train)
     np.save(OUTPUT_DIR / "y_train.npy", y_train)
@@ -154,6 +195,12 @@ def build_dataset(mirror=False):
 
     with open(OUTPUT_DIR / "labels.json", "w", encoding="utf-8") as f:
         json.dump(labels, f, indent=2, ensure_ascii=False)
+
+    # p5 / p4 read this so test videos get exactly the same preprocessing
+    with open(OUTPUT_DIR / "preprocess.json", "w", encoding="utf-8") as f:
+        json.dump({"mirror_train": mirror, "resample": resample,
+                   "target_fps": TARGET_FPS, "seq_length": SEQ_LENGTH,
+                   "stride": STRIDE}, f, indent=2)
 
     print("\nDataset created successfully!")
     print("X_train:", X_train.shape)
@@ -167,4 +214,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--mirror", action="store_true",
                         help="add left-right mirrored copies of train windows (Exp 1)")
-    build_dataset(mirror=parser.parse_args().mirror)
+    parser.add_argument("--resample", action="store_true",
+                        help="resample every video to 30 fps, interpolate small gaps (Exp 2)")
+    args = parser.parse_args()
+    build_dataset(mirror=args.mirror, resample=args.resample)
