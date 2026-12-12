@@ -1,5 +1,6 @@
 
 from pathlib import Path
+import argparse
 import json
 import pandas as pd
 import numpy as np
@@ -14,6 +15,21 @@ VAL_RATIO = 0.2
 SEED = 42
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+# BlazePose left/right landmark pairs (nose = 0 has no partner)
+LR_PAIRS = [(1, 4), (2, 5), (3, 6), (7, 8), (9, 10), (11, 12), (13, 14), (15, 16),
+            (17, 18), (19, 20), (21, 22), (23, 24), (25, 26), (27, 28), (29, 30), (31, 32)]
+MIRROR_INDEX = np.arange(33)
+for a, b in LR_PAIRS:
+    MIRROR_INDEX[a], MIRROR_INDEX[b] = b, a
+
+
+def mirror_sequences(X):
+    """Left-right mirror: negate x and swap left/right joints. X: (N, T, 99)."""
+    pts = X.reshape(len(X), X.shape[1], 33, 3).copy()
+    pts[..., 0] *= -1
+    pts = pts[:, :, MIRROR_INDEX]
+    return pts.reshape(X.shape)
 
 def load_raw_keypoints(npz_path):
     """Load BlazePose raw data (T,33,3)."""
@@ -68,7 +84,7 @@ def split_video_paths(paths, rng):
     return paths[n_val:], paths[:n_val]
 
 
-def build_dataset():
+def build_dataset(mirror=False):
     rng = np.random.default_rng(SEED)
 
     class_dirs = sorted(
@@ -126,6 +142,11 @@ def build_dataset():
     y_train = np.asarray(y_train, dtype=np.int64)
     y_val = np.asarray(y_val, dtype=np.int64)
 
+    if mirror:  # augmentation on TRAIN only; val/test stay untouched
+        X_train = np.concatenate([X_train, mirror_sequences(X_train)])
+        y_train = np.concatenate([y_train, y_train])
+        print("\nMirror augmentation: train windows doubled")
+
     np.save(OUTPUT_DIR / "X_train.npy", X_train)
     np.save(OUTPUT_DIR / "y_train.npy", y_train)
     np.save(OUTPUT_DIR / "X_val.npy", X_val)
@@ -143,4 +164,7 @@ def build_dataset():
 
 
 if __name__ == "__main__":
-    build_dataset()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mirror", action="store_true",
+                        help="add left-right mirrored copies of train windows (Exp 1)")
+    build_dataset(mirror=parser.parse_args().mirror)

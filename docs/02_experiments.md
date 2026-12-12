@@ -59,3 +59,30 @@ Val confusion matrix (seed 0, best checkpoint, 행 = 정답):
 학습용 런지 영상에서 오른발이 앞인 프레임 비율: lunge_01 100%, lunge_03 78%, lunge_10 26% (왼발 65%), lunge_02 39% / 49%. val로 빠진 lunge_05는 89%가 오른발 앞. 즉 학습 데이터가 "오른발이 앞인 런지"에 치우쳐 있어서, 모델은 런지를 "왼발과 오른발이 대칭이 아닌 동작"이 아니라 "오른쪽으로 비대칭인 동작"으로 학습함.
 
 **다음 실험 (Exp 1 후보)**: 좌우 반전 데이터 증강. x 좌표의 부호를 바꾸고 왼쪽/오른쪽 관절 번호를 서로 바꾼 사본을 train에 추가함. 런지의 앞다리 방향 편향을 없애는 것이 목표.
+
+## Exp 1. 좌우 반전 데이터 증강
+
+- **진단 (Exp 0)**: 테스트 런지에서 왼발이 앞인 윈도우를 0% 맞힘. 학습용 런지가 대부분 오른발이 앞이라서 모델이 다리 방향까지 외움.
+- **바꾼 것**: `p2_create_dataset.py --mirror`. train 윈도우마다 좌우 반전 사본을 추가함 (x 부호 반전과 왼쪽/오른쪽 관절 16쌍 교환). train 432개에서 864개로 늘어남. val과 test는 그대로. 모델과 하이퍼파라미터는 Exp 0과 같음.
+- 재현: `python scripts/p2_create_dataset.py --mirror` → `python scripts/p3_train_mlp.py --exp exp1_mirror --seed {0,1,2}` → `python scripts/p5_evaluate.py --exp exp1_mirror`
+
+| | val acc (best) | test 윈도우 acc | test 영상 acc |
+|---|---|---|---|
+| Exp 0 baseline | 0.757 ± 0.025 | 0.785 ± 0.012 | 0.78 (7/9) |
+| **Exp 1 mirror** | **0.913 ± 0.019** | **0.914 ± 0.097** | **1.00 (9/9)** |
+
+seed별 test 윈도우 acc: 0.959 / 0.802 / 0.980
+
+테스트 런지를 앞다리 방향별로 나눈 정확도 (`python scripts/analyze_lunge_side.py`, mean ± std, 3개 seed):
+
+| | 오른발이 앞 (43) | 왼발이 앞 (28) |
+|---|---|---|
+| Exp 0 | 0.74 ± 0.04 | **0.00 ± 0.00** |
+| Exp 1 | 0.84 ± 0.28 | **0.85 ± 0.23** |
+
+테스트 혼동 행렬 (3개 seed 합, `results/figures/exp1_mirror_test_confusion.png`): lunge 정답 185/222 (83%, Exp 0은 43%), lunge를 jumping_jack으로 31개, squat를 lunge로 14개.
+
+**해석**
+- 왼발이 앞인 런지가 0%에서 85%로 오름. 데이터 편향이 실패 원인이었다는 진단이 맞았음.
+- val acc도 0.76에서 0.91로 오르고 best epoch가 늦어짐 (3.7에서 6.3). 같은 모델이라도 데이터를 늘리니 과적합이 줄어듦.
+- **남은 문제**: seed에 따라 편차가 큼. seed 1은 런지를 51~57%만 맞혀서 test std가 0.097. val의 런지가 영상 1개(윈도우 14개)뿐이라 best checkpoint 선택이 불안정함. 또한 MLP는 30 프레임을 그냥 이어 붙인(Flatten) 2970차원 벡터로 보기 때문에 "시간에 따른 움직임"을 직접 다루지 못함.
