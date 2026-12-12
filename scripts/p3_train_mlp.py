@@ -36,11 +36,55 @@ class ActionMLP(nn.Module):
         return self.network(x)
 
 
+class ActionCNN(nn.Module):
+    """
+    Temporal 1D-CNN. Input (B, T=30, 99) -> channels = 99 joint coords, length = time.
+    The same 5-frame filters slide over time (weight sharing), then global average
+    pooling over time makes the prediction independent of where in the window the
+    motion happens.
+    """
+    def __init__(self, in_channels=99, num_classes=3, hidden=64):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv1d(in_channels, hidden, kernel_size=5, padding=2),
+            nn.BatchNorm1d(hidden),
+            nn.ReLU(),
+            nn.Conv1d(hidden, hidden, kernel_size=5, padding=2),
+            nn.BatchNorm1d(hidden),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool1d(1),
+        )
+        self.classifier = nn.Linear(hidden, num_classes)
+
+    def forward(self, x):                      # x: (B, T, 99)
+        h = self.features(x.transpose(1, 2))   # (B, hidden, 1)
+        return self.classifier(h.squeeze(-1))
+
+
+def build_model(name, seq_len, n_feat, num_classes):
+    if name == "mlp":
+        return ActionMLP(input_size=seq_len * n_feat, num_classes=num_classes)
+    if name == "cnn":
+        return ActionCNN(in_channels=n_feat, num_classes=num_classes)
+    raise ValueError(name)
+
+
+def load_model(exp, seed, seq_len, n_feat, num_classes):
+    """Rebuild the right architecture for an experiment and load its checkpoint."""
+    cfg_path = MODEL_DIR / f"{exp}_config.json"
+    name = json.load(open(cfg_path))["model"] if cfg_path.exists() else "mlp"
+    model = build_model(name, seq_len, n_feat, num_classes)
+    model.load_state_dict(torch.load(MODEL_DIR / f"{exp}_seed{seed}.pth", weights_only=True))
+    model.eval()
+    return model
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Train the baseline MLP.")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--exp", default="exp0_baseline",
                         help="experiment name (used for result file names)")
+    parser.add_argument("--model", choices=["mlp", "cnn"], default="mlp")
     return parser.parse_args()
 
 
@@ -85,7 +129,13 @@ def main():
     )
 
     # Create MLP model
-    model = ActionMLP(input_size=input_size, num_classes=num_classes).to(device)
+    model = build_model(args.model, X_train.shape[1], X_train.shape[2],
+                        num_classes).to(device)
+    n_params = sum(p.numel() for p in model.parameters())
+    print(f"Model: {args.model}  parameters: {n_params:,}")
+    with open(MODEL_DIR / f"{args.exp}_config.json", "w") as f:
+        json.dump({"model": args.model, "n_params": n_params,
+                   "batch_size": BATCH_SIZE, "epochs": EPOCHS, "lr": LEARNING_RATE}, f)
 
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(

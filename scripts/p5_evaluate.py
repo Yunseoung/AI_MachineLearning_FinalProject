@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 p2 = import_module("p2_create_dataset")
-ActionMLP = import_module("p3_train_mlp").ActionMLP
+load_model = import_module("p3_train_mlp").load_model
 
 TEST_DIR = ROOT / "data" / "test_keypoints"
 LABEL_PATH = ROOT / "data" / "dataset" / "labels.json"
@@ -89,15 +89,12 @@ def main():
     print("Preprocessing (from p2):", prep)
     videos = load_test_windows(labels, resample=prep.get("resample", False))
     n_cls = len(labels)
-    input_size = videos[0][2].shape[1] * videos[0][2].shape[2]
+    seq_len, n_feat = videos[0][2].shape[1:]
 
     cm_total = np.zeros((n_cls, n_cls), dtype=int)
     rows = []
     for seed in args.seeds:
-        model = ActionMLP(input_size=input_size, num_classes=n_cls)
-        model.load_state_dict(torch.load(MODEL_DIR / f"{args.exp}_seed{seed}.pth",
-                                         weights_only=True))
-        model.eval()
+        model = load_model(args.exp, seed, seq_len, n_feat, n_cls)
 
         correct = total = video_correct = 0
         per_video = []

@@ -17,7 +17,7 @@ import torch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 p2 = import_module("p2_create_dataset")
-ActionMLP = import_module("p3_train_mlp").ActionMLP
+load_model = import_module("p3_train_mlp").load_model
 
 TEST_NPZ = ROOT / "data" / "test_keypoints" / "lunge" / "test_lunge_front.npz"
 THRESH = 0.05   # metres of z difference to call a foot "forward"
@@ -40,10 +40,7 @@ def main():
         for s in ["right", "left"]:
             accs = []
             for seed in args.seeds:
-                m = ActionMLP(input_size=X.shape[1] * X.shape[2], num_classes=len(labels))
-                m.load_state_dict(torch.load(ROOT / "checkpoints" / f"{exp}_seed{seed}.pth",
-                                             weights_only=True))
-                m.eval()
+                m = load_model(exp, seed, X.shape[1], X.shape[2], len(labels))
                 with torch.no_grad():
                     pred = m(torch.tensor(X[side == s])).argmax(1).numpy()
                 accs.append((pred == labels["lunge"]).mean())
