@@ -1,0 +1,4 @@
+exp,seed,best_epoch,best_val_acc,final_train_acc,final_val_acc,n_train,n_val
+exp0_baseline,0,2,0.7787,0.9815,0.4836,432,122
+exp0_baseline,1,4,0.7623,0.9954,0.5902,432,122
+exp0_baseline,2,5,0.7295,1.0000,0.5328,432,122

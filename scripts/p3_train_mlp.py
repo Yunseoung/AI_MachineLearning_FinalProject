@@ -1,5 +1,8 @@
 
 from pathlib import Path
+import argparse
+import csv
+import json
 
 import numpy as np
 import torch
@@ -9,7 +12,7 @@ from torch.utils.data import TensorDataset, DataLoader
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data" / "dataset"
 MODEL_DIR = ROOT / "checkpoints"
-MODEL_DIR.mkdir(parents=True, exist_ok=True)
+RESULT_DIR = ROOT / "results"
 
 BATCH_SIZE = 16
 EPOCHS = 30
@@ -17,7 +20,7 @@ LEARNING_RATE = 0.001
 
 
 class ActionMLP(nn.Module):
-    def __init__(self, input_size=30 * 99, num_classes=2):
+    def __init__(self, input_size=30 * 99, num_classes=3):
         super().__init__()
 
         self.network = nn.Sequential(
@@ -33,8 +36,21 @@ class ActionMLP(nn.Module):
         return self.network(x)
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Train the baseline MLP.")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--exp", default="exp0_baseline",
+                        help="experiment name (used for result file names)")
+    return parser.parse_args()
+
+
 def main():
-    torch.manual_seed(42)
+    args = parse_args()
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
+
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
 
     device = torch.device(
         "cuda" if torch.cuda.is_available() else "cpu"
@@ -46,6 +62,11 @@ def main():
     y_train = np.load(DATA_DIR / "y_train.npy")
     X_val = np.load(DATA_DIR / "X_val.npy")
     y_val = np.load(DATA_DIR / "y_val.npy")
+    with open(DATA_DIR / "labels.json", encoding="utf-8") as f:
+        labels = json.load(f)
+    num_classes = len(labels)
+    input_size = X_train.shape[1] * X_train.shape[2]
+    print(f"X_train {X_train.shape}  X_val {X_val.shape}  classes {labels}")
 
     train_dataset = TensorDataset(
         torch.tensor(X_train, dtype=torch.float32),
@@ -64,7 +85,7 @@ def main():
     )
 
     # Create MLP model
-    model = ActionMLP().to(device)
+    model = ActionMLP(input_size=input_size, num_classes=num_classes).to(device)
 
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(
@@ -73,6 +94,9 @@ def main():
     )
 
     best_val_acc = -1.0
+    best_epoch = 0
+    history = []
+    ckpt_path = MODEL_DIR / f"{args.exp}_seed{args.seed}.pth"
 
     for epoch in range(EPOCHS):
 
@@ -119,6 +143,7 @@ def main():
 
         train_acc = train_correct / len(train_dataset)
         val_acc = val_correct / len(val_dataset)
+        history.append([epoch + 1, train_loss, train_acc, val_loss, val_acc])
 
         print(
             f"Epoch {epoch + 1:02d}/{EPOCHS} | "
@@ -130,14 +155,32 @@ def main():
 
         if val_acc > best_val_acc:
             best_val_acc = val_acc
+            best_epoch = epoch + 1
+            torch.save(model.state_dict(), ckpt_path)
 
-            torch.save(
-                model.state_dict(),
-                MODEL_DIR / "best_mlp.pth"
-            )
+    # per-epoch learning curve
+    with open(RESULT_DIR / f"{args.exp}_seed{args.seed}_history.csv",
+              "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["epoch", "train_loss", "train_acc", "val_loss", "val_acc"])
+        w.writerows(history)
+
+    # one summary row per run (all experiments / seeds collected here)
+    summary_path = RESULT_DIR / "runs.csv"
+    new_file = not summary_path.exists()
+    with open(summary_path, "a", newline="") as f:
+        w = csv.writer(f)
+        if new_file:
+            w.writerow(["exp", "seed", "best_epoch", "best_val_acc",
+                        "final_train_acc", "final_val_acc",
+                        "n_train", "n_val"])
+        w.writerow([args.exp, args.seed, best_epoch, f"{best_val_acc:.4f}",
+                    f"{history[-1][2]:.4f}", f"{history[-1][4]:.4f}",
+                    len(train_dataset), len(val_dataset)])
 
     print("\nTraining completed.")
-    print(f"Best validation accuracy: {best_val_acc:.3f}")
+    print(f"Best validation accuracy: {best_val_acc:.3f} (epoch {best_epoch})")
+    print(f"Saved: {ckpt_path}")
 
 
 if __name__ == "__main__":
