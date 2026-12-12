@@ -1,27 +1,13 @@
 # Python 3.10
 # pip install -r requirements.txt
-# (ffmpeg is also needed for video I/O: conda install -c conda-forge ffmpeg)
+# Only the packages imported by scripts/*.py (versions from `pip list` in the working env)
 
-numpy<2                  # mediapipe 0.10.21 / tensorflow 2.15 are incompatible with numpy 2.x
-scipy
-pandas
-pillow
-matplotlib
-pyyaml
-networkx
-
-mediapipe==0.10.21
-tensorflow==2.15.0
-protobuf==4.25.3
+numpy==1.26.4            # mediapipe 0.10.21 is incompatible with numpy 2.x
+pandas==2.3.3
+matplotlib==3.10.9
 opencv-python==4.11.0.86
-pytubefix==11.3.0        # 10.2.1 is blocked by YouTube BotDetection
-tqdm==4.67.1
-imageio
-imageio-ffmpeg
-
+mediapipe==0.10.21
+protobuf==4.25.3         # version mediapipe 0.10.21 was tested with
 torch==2.5.1
-
-rich
-websockets
-yourdfpy
-viser
+imageio-ffmpeg==0.8.2    # bundled ffmpeg, used by p4/p6 to write H.264 mp4
+pytubefix==11.3.0        # only for p1 --download (YouTube); 10.x is blocked by BotDetection

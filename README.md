@@ -14,7 +14,7 @@ conda create -n motion python=3.10 -y
 conda activate motion
 pip install -r requirements.txt
 ```
-(또는 `conda env create -f environment.yml`. 이 경우 ffmpeg도 함께 설치됨.) CPU만으로 실행됨. 테스트 환경은 Windows 11, torch 2.5.1+cpu.
+(또는 `conda env create -f environment.yml`.) `requirements.txt`에는 `scripts/*.py`가 import하는 패키지만 버전과 함께 적음. 영상 저장에 쓰는 ffmpeg는 `imageio-ffmpeg`에 포함되어 있어 따로 설치하지 않아도 됨. CPU만으로 실행됨. 테스트 환경은 Windows 11, torch 2.5.1+cpu.
 
 ## 2. 학습 명령
 
@@ -86,4 +86,9 @@ checkpoints/  실험별 seed별 모델 (.pth) · <exp>_config.json
 results/   runs.csv · test_runs.csv · *_history.csv · *_test_windows.csv · figures/
 docs/      문제·라벨 정의 · 실험 기록 · 실패 분석
 ```
-영상 파일 (`data/raw_videos`, `data/test_videos`, `data/demo`)은 `.gitignore`로 제외함. 키포인트 `.npz`는 `data` (N, 6) = [frame, landmark, x, y, z, visibility], `fps`, `source`로 구성됨.
+키포인트 `.npz`는 `data` (N, 6) = [frame, landmark, x, y, z, visibility], `fps`, `source` (YouTube 링크 또는 상대 경로)로 구성됨.
+
+### 레포에 올리지 않은 것
+- **영상 전부** (`data/raw_videos`, `data/test_videos`, `data/demo`, `*.mp4`): 직접 촬영한 영상은 얼굴이 나오는 개인정보이고, YouTube 영상은 재배포 권리가 없음. 대신 키포인트만 올렸고, YouTube 원본은 `data/sources.csv`에 링크와 사용 구간으로 남김.
+- 스크립트로 다시 만들 수 있는 파일 (`data/dataset/`), `__pycache__/`, `.vscode/` (`.gitignore`로 제외).
+- 체크포인트는 개당 약 1.5 MB 이하라 그대로 포함함.
