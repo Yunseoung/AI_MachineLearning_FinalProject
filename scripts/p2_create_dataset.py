@@ -49,25 +49,22 @@ TARGET_FPS = 30.0
 MAX_GAP_SEC = 0.5
 
 
-def load_motion_segments(npz_path, resample=False):
+def segments_from_data(data, fps, resample=False):
     """
-    Returns (segments, fps_out). Each segment is (T, 33, 3).
+    data: (rows, 6) [frame, landmark, x, y, z, visibility] as saved by p1.
+    Returns list of (segment (T,33,3), start_time_sec, fps_out).
     resample=False : baseline behaviour, detected frames simply concatenated.
     resample=True  : put detected frames on their real time axis (frame / fps),
                      linearly interpolate onto a TARGET_FPS grid, and split where
                      the pose was lost for more than MAX_GAP_SEC (no windows across it).
     """
-    z = np.load(npz_path, allow_pickle=True)
-    fps = float(z["fps"])
-    if not resample:
-        return [load_raw_keypoints(npz_path)], fps
-
-    data = z["data"]
     frames = np.unique(data[:, 0]).astype(int)
     pts = np.zeros((frames.max() + 1, 33, 3))
     pts[data[:, 0].astype(int), data[:, 1].astype(int)] = data[:, 2:5]
     pts = pts[frames]
     t = frames / fps
+    if not resample:
+        return [(pts, t[0], fps)]
 
     breaks = np.where(np.diff(t) > MAX_GAP_SEC)[0] + 1
     segments = []
@@ -78,8 +75,17 @@ def load_motion_segments(npz_path, resample=False):
         grid = np.arange(ts[0], ts[-1] + 1e-9, 1.0 / TARGET_FPS)
         flat = pts[idx].reshape(len(idx), -1)
         out = np.stack([np.interp(grid, ts, flat[:, k]) for k in range(flat.shape[1])], axis=1)
-        segments.append(out.reshape(len(grid), 33, 3))
-    return segments, TARGET_FPS
+        segments.append((out.reshape(len(grid), 33, 3), ts[0], TARGET_FPS))
+    return segments
+
+
+def load_motion_segments(npz_path, resample=False):
+    """Returns (segments, fps_out); each segment is (T, 33, 3)."""
+    z = np.load(npz_path, allow_pickle=True)
+    if not resample:   # keep the exact original baseline loader
+        return [load_raw_keypoints(npz_path)], float(z["fps"])
+    segs = segments_from_data(z["data"], float(z["fps"]), resample=True)
+    return [seg for seg, _, _ in segs], TARGET_FPS
 
 
 def create_sequences(motion):
