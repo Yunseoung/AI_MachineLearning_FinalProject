@@ -11,7 +11,7 @@ and saves 3D world keypoints. Rows whose local video does not exist yet are skip
 
 npz contents
   data   : (N, 6) rows [frame, landmark, x, y, z, visibility]  (same format as Assignment 3)
-  fps    : original video fps (videos differ: 24 / 25 / 30 / 60 -> resampled later in p1_2)
+  fps    : original video fps (videos differ: 24 / 25 / 30 / 60 -> resampled to 30 fps in p2 --resample)
   source : URL or local path
 
 Usage (run inside final_project/)

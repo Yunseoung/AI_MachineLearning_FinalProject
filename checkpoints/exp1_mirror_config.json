@@ -1,0 +1,1 @@
+{"model": "mlp", "n_params": 388739, "batch_size": 16, "epochs": 30, "lr": 0.001}

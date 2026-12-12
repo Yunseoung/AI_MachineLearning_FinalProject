@@ -1,7 +1,7 @@
 exp,seed,best_epoch,best_val_acc,final_train_acc,final_val_acc,n_train,n_val
 exp0_baseline,0,2,0.7787,0.9815,0.4836,432,122
 exp0_baseline,1,4,0.7623,0.9954,0.5902,432,122
-exp0_baseline,2,5,0.7295,1.0000,0.5328,432,122
+exp0_baseline,2,5,0.7295,0.9722,0.5492,432,122
 exp1_mirror,0,5,0.9016,0.9919,0.7541,864,122
 exp1_mirror,1,6,0.9344,0.9873,0.8852,864,122
 exp1_mirror,2,8,0.9016,0.9873,0.8607,864,122

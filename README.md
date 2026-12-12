@@ -1,108 +1,89 @@
-# Assignment 3 – 3D Motion Data Post-Processing
+# Home Workout Action Recognition (squat / lunge / jumping_jack)
 
-pip list
-torch == 2.8.0
-torchvision == 0.23.0
-mediapipe == 0.10.21
-opencv-python == 4.11.0.86
-pandas == 2.3.3
-pytubefix == 11.3.0
-viser == 1.1.1
+MediaPipe 3D 키포인트로 홈트레이닝 동작 3가지를 분류함. 제공된 베이스라인 MLP를 출발점으로 실험 3개를 거쳐 최종 모델 (1D-CNN)을 확정함.
 
-python version - 3.9.25
+- 입력: MediaPipe BlazePose world landmarks 33개 × (x, y, z), 30 fps, 30 프레임 (1초) 윈도우, stride 15 → 텐서 `(N, 30, 99)`
+- 학습/검증: YouTube 영상 15개 (클래스당 5개, 출처는 [`data/sources.csv`](data/sources.csv)). 영상 단위로 분할함 (클래스당 train 4개, val 1개).
+- 테스트: 직접 촬영한 영상 3개 (클래스당 1개, 정면). 학습 데이터와 사람, 장소, 촬영 세션이 모두 다름.
+- 문서: [문제와 라벨](docs/01_problem_and_labels.md) · [실험 기록](docs/02_experiments.md) · [실패 분석과 데모](docs/03_failure_and_demo.md)
 
-인공지능과 머신러닝 01분반 · Assignment 3
-
-YouTube 런지(Lunge) 영상 1개에서 MediaPipe BlazePose로 3D 모션을 추출하고, 데이터의 문제점을 찾은 뒤
-**제공된 후처리 방법**과 **보너스 후처리(스무딩)** 를 적용해 처리 전후를 비교합니다.
-
-| 단계 | 과제 항목 | 코드 |
-|---|---|---|
-| 1 | Data Acquisition | `scripts/p1_create_raw_keypoints.py` |
-| 2 | Problem Identification | `scripts/p1_1_identify_problems.py` |
-| 3 | Post-processing (제공 + 보너스) | `scripts/p1_2_post_processing.py` |
-| 4 | Results & Analysis | `scripts/p1_3_compare_results.py` |
-
----
-
-## 1. Environment
+## 1. 설치 (Python 3.10)
 
 ```bash
 conda create -n motion python=3.10 -y
 conda activate motion
-conda install -c conda-forge ffmpeg -y
-pip install "numpy<2" scipy pandas pillow matplotlib pyyaml networkx mediapipe==0.10.21 tensorflow==2.15.0 opencv-python==4.11.0.86 pytubefix==11.3.0 tqdm==4.67.1 protobuf==4.25.3 imageio imageio-ffmpeg rich websockets yourdfpy viser
+pip install -r requirements.txt
 ```
+(또는 `conda env create -f environment.yml`. 이 경우 ffmpeg도 함께 설치됨.) CPU만으로 실행됨. 테스트 환경은 Windows 11, torch 2.5.1+cpu.
 
-- `numpy<2` : mediapipe 0.10.21 / tensorflow 2.15 는 numpy 2.x 와 호환되지 않음
-- `pytubefix==11.3.0` : 10.2.1 은 YouTube BotDetection 으로 다운로드가 막힘
+## 2. 학습 명령
 
-## 2. Run
+키포인트 (`data/*_keypoints/*.npz`)가 레포에 포함되어 있으므로 **영상 없이 2단계 (p2)부터 실행할 수 있음.**
 
-`final_project/` 폴더 안에서 순서대로 실행합니다.
-
+모든 실험 한 번에 재현 (CPU 약 3분):
 ```bash
-python scripts/p1_create_raw_keypoints.py   # 1) 영상 다운로드 + 3D 키포인트 추출
-python scripts/p1_1_identify_problems.py    # 2) 문제점 지표 · 그래프 + 원본 3D 재생
-python scripts/p1_2_post_processing.py      # 3) 제공 방법 + 보너스 후처리, 3D 비교 재생
-python scripts/p1_3_compare_results.py      # 4) Raw / Provided / Enhanced 비교
+python scripts/run_all.py
 ```
 
-- 3D 뷰어(viser)는 터미널에 출력된 주소(보통 `http://localhost:8080`)를 브라우저로 열어 확인하고, `Ctrl + C` 로 종료합니다.
-- `p1_1_identify_problems.py --no-vis` : 3D 뷰어 없이 지표 · 그래프만 생성
+최종 모델만 학습:
+```bash
+python scripts/p2_create_dataset.py --mirror --resample              # 데이터셋 (Exp 3과 같은 전처리)
+python scripts/p3_train_mlp.py --exp exp3_cnn --model cnn --seed 1   # 최종 모델 → checkpoints/exp3_cnn_seed1.pth
+python scripts/p5_evaluate.py --exp exp3_cnn --seeds 1               # 테스트 평가와 혼동 행렬
+```
 
-### Outputs
-| 경로 | 내용 |
-|---|---|
-| `data/raw_keypoints/*.npz` | 추출된 원본 3D 키포인트 (`[frame, landmark, x, y, z, visibility]`) |
-| `data/processed/*_raw.npy` · `_target.npy` · `_enhanced.npy` | 원본 · 제공 방법 · 보너스 결과 `(T, 33, 3)` |
-| `data/figures/raw_problems.png` | 원본 데이터 문제점 그래프 |
-| `data/figures/compare.png` · `compare_metrics.png` · `compare_metrics.csv` | 처리 전후 비교 |
-
----
-
-## 3. Post-processing
-
-### Provided – `create_height_corrected_target()` (수정 없음)
-1. 매 프레임 양쪽 발끝(31, 32번 관절) 중 낮은 쪽 y 를 바닥으로 보고 전체 y 에서 뺌 → 발끝 = 0
-2. y < 0 인 관절은 0 으로 clamp
-
-### Bonus – `create_enhanced_target()` (추가)
-| Step | 함수 | 방법 | 해결하는 문제 |
+### 재실행 순서
+| 순서 | 스크립트 | 하는 일 | 출력 |
 |---|---|---|---|
-| a | `remove_spikes` | 관절 속도가 median + 6·MAD 를 넘어 튀었다 돌아온 값을 선형 보간 | 순간 튐 |
-| b | `lowpass_filter` | Butterworth 4차 6 Hz 저역통과, `filtfilt`(양방향 → 시간 지연 없음) | 떨림 |
-| c | `ground_align` | 발 관절 6개(27~32) 최저점을 바닥으로, 바닥 오프셋도 3 Hz 로 스무딩 | 바닥 |
+| (p1) | `p1_create_raw_keypoints.py` | 영상에서 MediaPipe 3D 키포인트 추출. **결과가 이미 레포에 있으므로 건너뛰어도 됨.** 영상이 필요함 (YouTube는 `--download-only`로 받을 수 있음, 직접 촬영한 테스트 영상은 공개하지 않음) | `data/raw_keypoints/`, `test_keypoints/`, `spare_keypoints/`, `extra_keypoints/` |
+| p2 | `p2_create_dataset.py [--mirror] [--resample]` | 영상 단위 train/val 분할, 30 프레임 윈도우 생성. `--resample`: 30 fps 리샘플링. `--mirror`: train에 좌우 반전 사본 추가 | `data/dataset/` (`X_*.npy`, `labels.json`, `preprocess.json`) |
+| p3 | `p3_train_mlp.py --exp NAME --model {mlp,cnn} --seed N` | 학습. val acc가 가장 높은 epoch를 저장함 | `checkpoints/NAME_seedN.pth`, `results/runs.csv`, `results/NAME_seedN_history.csv` |
+| p5 | `p5_evaluate.py --exp NAME --seeds 0 1 2` | 테스트 영상 평가 (p2와 같은 전처리를 자동으로 적용) | `results/test_runs.csv`, `results/figures/NAME_test_confusion.png` |
+| p4 | `p4_predict.py --video ...` | 데모: 영상 1개에 예측 결과를 표시함 (아래 3번) | `data/demo/*.mp4` |
 
-제공 방법은 매 프레임 흔들리는 발끝에 맞춰 몸 전체를 옮기기 때문에 발의 떨림이 온몸으로 퍼집니다.
-`ground_align` 은 바닥 높이 자체를 부드럽게 맞춰 이 문제를 해결합니다.
+과제 안내의 순서 `p1_2 → p2 → p3 → p4`와 다른 점: 과제 3의 후처리 스크립트 (p1_2)는 이 프로젝트에서 쓰지 않음. 대신 필요한 전처리 (fps 통일, 좌우 반전)를 p2의 옵션으로 넣었고, 각 전처리의 효과는 실험 (Exp 1, 2)으로 확인함. 평가 스크립트 p5를 p3 뒤에 추가함.
 
-## 4. Results (lunge, 327 frames)
+## 3. 데모 실행 방법
 
-| Metric (lower = better) | Raw | Provided | Enhanced |
-|---|---|---|---|
-| Jitter – 평균 가속도 (m/s²) | 30.18 | 31.76 (+5 %) | **10.26 (−66 %)** |
-| Below floor – y < 0 관절 (%) | 27.56 | **0** | **0** |
-| Floor std – 바닥 높이 흔들림 (cm) | 12.82 | **0** | 0.25 |
-| Bone CV – 팔·다리 뼈 길이 변동 (%) | 13.49 | 13.51 | 13.84 |
+영상 하나에 대해 키포인트 추출 → 최종 모델 (`exp3_cnn` seed 1) 예측 → 라벨과 확신도를 표시한 MP4 생성:
+```bash
+python scripts/p4_predict.py --video path/to/video.mp4 --label squat   # --label (정답)은 생략 가능
+# → data/demo/video_pred.mp4
+```
+- 화면 표시: 예측 라벨, 클래스별 확신도 막대, 정답, 테두리 색 (초록 = 맞음, 빨강 = 틀림), 하단에 클립 전체 예측 타임라인
+- 0.5초마다 그 시점을 포함하는 1초 윈도우의 softmax 평균을 표시함
+- `--start/--end`로 구간을 자를 수 있음. 이미 추출한 키포인트가 있으면 `--keypoints file.npz`로 추출을 건너뜀.
 
-- 제공 방법은 바닥 문제를 해결하지만 떨림은 오히려 약간 증가
-- 보너스 방법은 바닥 문제를 해결하면서 떨림을 66 % 감소
-- 한계: 스무딩은 뼈 길이 변동을 줄이지 못함 → bone-length constraint 로 개선 가능
+제출용 데모 영상 (2분 5초)을 다시 만들기: `python scripts/p6_make_demo.py` (테스트 영상과 YouTube 원본이 로컬에 있어야 함. 영상은 레포에 올리지 않음.)
 
-![compare](data/figures/compare.png)
+## 4. 결과 요약
 
----
+시드 3개 (0, 1, 2)의 평균 ± 표준편차. test는 직접 촬영한 영상 3개의 윈도우 단위 정확도.
 
-## 5. 원본 코드 대비 변경 사항
+| 실험 | 진단 → 바꾼 것 | 모델 (파라미터) | val acc | test acc |
+|---|---|---|---|---|
+| Exp 0 | 제공된 베이스라인 (num_classes=3) | MLP (388,739) | 0.757 ± 0.025 | 0.785 ± 0.012 |
+| Exp 1 | 왼발이 앞인 런지를 0% 맞힘 (학습 런지가 오른발 편향) → 좌우 반전 증강 | MLP | 0.913 ± 0.019 | 0.914 ± 0.097 |
+| Exp 2 | 영상마다 fps가 다름 (24~60) → 30 fps 리샘플링 | MLP | 0.930 ± 0.009 | 0.924 ± 0.081 |
+| **Exp 3** | seed 간 편차 큼, MLP는 시간 구조를 쓰지 않음 → **1D-CNN** | **1D-CNN (52,739)** | **0.959 ± 0.015** | **0.946 ± 0.051** |
 
-| 파일 | 상태 | 내용 |
-|---|---|---|
-| `scripts/p1_create_raw_keypoints.py` | 원본 | 영상 URL 만 런지 영상으로 지정 |
-| `scripts/p1_1_identify_problems.py` | **신규** | 문제점 지표 출력, 그래프, 원본 3D 재생 |
-| `scripts/p1_2_post_processing.py` | **수정** | 보너스 함수 4개 추가 · Unity CSV 저장 주석 처리(Unity 미사용) · 존재하지 않는 예시 파일 경로 오류 수정(제공 vs 보너스 나란히 재생) |
-| `scripts/p1_3_compare_results.py` | **신규** | 세 방법 지표 비교, 그래프 · CSV |
-| `environment.yml` | 원본 | 실제 사용 버전은 위 *Environment* 참고 (pytubefix 11.3.0) |
+![experiments](results/figures/fig_experiments.png)
 
-`p2_create_dataset.py`, `p3_train_mlp.py`, `p4_predict.py` 는 기말 프로젝트용 원본 코드입니다.
-영상(`data/raw_videos/`)과 처리 결과(`data/processed/`)는 용량 · 저작권 문제로 저장소에 포함하지 않으며, 위 실행 순서로 다시 생성할 수 있습니다.
+- 최종 모델: `checkpoints/exp3_cnn_seed1.pth` (val acc가 가장 높은 seed로 선택함. test는 선택에 쓰지 않음). 구조: Conv1d(99→64, k5) → BN → ReLU → Conv1d(64→64, k5) → BN → ReLU → 시간축 평균 풀링 → Linear(64→3). Adam lr 1e-3, batch 16, 30 epoch.
+- 베이스라인 대비 test 0.785에서 0.946으로 오름. 런지 정확도: 왼발이 앞일 때 0.00에서 0.93, 오른발이 앞일 때 0.74에서 0.98 ([그림](results/figures/fig_lunge_side.png)).
+- 남은 오류는 squat와 lunge 사이에서만 생김 ([혼동 행렬](results/figures/exp3_cnn_test_confusion.png)). 학습에 쓰지 않은 대각선 촬영 스쿼트 (squat_05)에서 일어서는 구간을 lunge로 예측함 (22개 중 3개). 정의하지 않은 동작 (사이드 런지)은 squat/lunge로 단정함. 원인과 해결 방안은 [실패 분석](docs/03_failure_and_demo.md)에 있음.
+- 재현성: `run_all.py`를 다시 실행하면 best checkpoint와 test 결과가 같은 값으로 나옴 (마지막 epoch의 val 수치만 CPU 비결정성 때문에 조금 다를 수 있음).
+
+## 레포 구성
+```
+requirements.txt  environment.yml
+scripts/   p1 (키포인트 추출) · p2 (데이터셋) · p3 (학습, MLP/CNN) · p5 (테스트 평가) · p4 (예측 영상)
+           p6 (데모 영상 조립) · p7 (보고서 그래프) · run_all.py · analyze_lunge_side.py
+data/      sources.csv (영상 출처, 사용 구간, 제외 이유) · keypoints_summary.csv
+           raw_keypoints/<class>/ (학습·검증 15개) · test_keypoints/ (직접 촬영 3개)
+           spare_keypoints/ (학습에 쓰지 않은 YouTube 7개) · extra_keypoints/ (사이드 런지)
+checkpoints/  실험별 seed별 모델 (.pth) · <exp>_config.json
+results/   runs.csv · test_runs.csv · *_history.csv · *_test_windows.csv · figures/
+docs/      문제·라벨 정의 · 실험 기록 · 실패 분석
+```
+영상 파일 (`data/raw_videos`, `data/test_videos`, `data/demo`)은 `.gitignore`로 제외함. 키포인트 `.npz`는 `data` (N, 6) = [frame, landmark, x, y, z, visibility], `fps`, `source`로 구성됨.
