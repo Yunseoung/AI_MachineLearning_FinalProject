@@ -1,0 +1,4 @@
+exp,seed,test_window_acc,test_video_acc,n_windows
+exp0_baseline,0,0.7919,0.6667,197
+exp0_baseline,1,0.7716,0.6667,197
+exp0_baseline,2,0.7919,1.0000,197

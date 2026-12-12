@@ -4,7 +4,7 @@
 #         extra    -> data/extra_keypoints/<label>/ (out-of-scope motions, failure analysis only)
 #         spare    -> valid video, not used (kept to reach exactly 5 per class; can be added in a data experiment)
 #         excluded -> rejected (kept here to document why)
-# source: YouTube URL, or a local video path relative to final_project/ (e.g. data/test_videos/squat_front.mp4)
+# source: YouTube URL, or a local video path relative to final_project/ (e.g. data/test_videos/squat_test.mp4)
 # start_sec / end_sec: trim to the repeated-exercise part with the whole body visible; empty = whole video
 split,label,name,source,start_sec,end_sec,note
 train,squat,squat_01,https://www.youtube.com/watch?v=0EpP3pYUYTk,,,Onnit Academy - Bodyweight Squat | man / front-diagonal / indoor
@@ -42,6 +42,6 @@ train,jumping_jack,jumping_jack_10,https://www.youtube.com/watch?v=l4n-PvP1-Js,,
 extra,side_lunge,side_lunge_01,https://www.youtube.com/watch?v=1D_tsUSW3ZY,4,12.5,MedStar Health - Side Lunges | excluded label (failure analysis only)
 # --- self-filmed test videos: 1 per class, front view, ~30 s (different person & place from YouTube) ---
 # Put the files in data/test_videos/ (rows are skipped until the file exists)
-test,squat,test_squat_front,data/test_videos/squat_front.mp4,,,self-filmed / home / front
-test,lunge,test_lunge_front,data/test_videos/lunge_front.mp4,,,self-filmed / home / front
-test,jumping_jack,test_jumping_jack_front,data/test_videos/jumping_jack_front.mp4,,,self-filmed / home / front
+test,squat,test_squat_front,data/test_videos/squat_test.mp4,,,self-filmed / home / front
+test,lunge,test_lunge_front,data/test_videos/lunge_test.mp4,,,self-filmed / home / front
+test,jumping_jack,test_jumping_jack_front,data/test_videos/jumpingjack_test.mp4,,,self-filmed / home / front

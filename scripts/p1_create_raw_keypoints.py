@@ -88,6 +88,12 @@ def extract_3d_keypoints(video_path, start_sec=None, end_sec=None):
 
     cap = cv2.VideoCapture(video_path)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    # Phone videos store their rotation as metadata (e.g. 180 deg); OpenCV here does
+    # not apply it automatically, so rotate frames ourselves.
+    cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 0)
+    rotation = int(cap.get(cv2.CAP_PROP_ORIENTATION_META) or 0) % 360
+    rotate_code = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180,
+                   270: cv2.ROTATE_90_COUNTERCLOCKWISE}.get(rotation)
     start_frame = int(round(start_sec * fps)) if start_sec is not None else 0
     end_frame = int(round(end_sec * fps)) if end_sec is not None else None
     if start_frame > 0:
@@ -100,6 +106,8 @@ def extract_3d_keypoints(video_path, start_sec=None, end_sec=None):
         ret, frame = cap.read()
         if not ret:
             break
+        if rotate_code is not None:
+            frame = cv2.rotate(frame, rotate_code)
         res = pose_model.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
         if res.pose_world_landmarks:
             n_detected += 1
